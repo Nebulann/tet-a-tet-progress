@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тет-а-тет - Мониторинг прогресса разработки</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💕</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .progress-circle {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 20px;
+        }
+
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring__circle {
+            stroke: #e2e8f0;
+            stroke-width: 8;
+            fill: transparent;
+        }
+
+        .progress-ring__progress {
+            stroke: #48bb78;
+            stroke-width: 8;
+            fill: transparent;
+            stroke-linecap: round;
+            transition: stroke-dasharray 0.5s ease;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #4a5568;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2d3748;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #718096;
+            margin-top: 5px;
+        }
+
+        .category {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f7fafc;
+            border-radius: 10px;
+            border-left: 4px solid #4299e1;
+        }
+
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .category-name {
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .category-progress {
+            font-size: 0.9rem;
+            color: #718096;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4299e1, #48bb78);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .service {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f7fafc;
+            border-radius: 10px;
+            border-left: 4px solid #48bb78;
+        }
+
+        .service-info h3 {
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .service-info p {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        .service-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-running {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-development {
+            background: #bee3f8;
+            color: #2a4365;
+        }
+
+        .status-stopped {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .last-updated {
+            text-align: center;
+            color: white;
+            opacity: 0.8;
+            margin-top: 30px;
+        }
+
+        .refresh-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 20px auto;
+            display: block;
+        }
+
+        .refresh-btn:hover {
+            background: rgba(255,255,255,0.3);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💕 Тет-а-тет</h1>
+            <p>Мониторинг прогресса разработки приложения для знакомств</p>
+        </div>
+
+        <div class="dashboard">
+            <!-- Общий прогресс -->
+            <div class="card">
+                <h2>📊 Общий прогресс</h2>
+                <div class="progress-circle">
+                    <svg class="progress-ring" width="120" height="120">
+                        <circle class="progress-ring__circle" cx="60" cy="60" r="52"></circle>
+                        <circle class="progress-ring__progress" cx="60" cy="60" r="52" id="progressCircle"></circle>
+                    </svg>
+                    <div class="progress-text" id="progressText">0%</div>
+                </div>
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-number" id="totalTasks">0</div>
+                        <div class="stat-label">Всего задач</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-number" id="completedTasks">0</div>
+                        <div class="stat-label">Выполнено</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Прогресс по категориям -->
+            <div class="card">
+                <h2>📋 Прогресс по категориям</h2>
+                <div id="categoriesContainer">
+                    <!-- Категории будут добавлены динамически -->
+                </div>
+            </div>
+
+            <!-- Статус сервисов -->
+            <div class="card">
+                <h2>🔧 Статус сервисов</h2>
+                <div id="servicesContainer">
+                    <!-- Сервисы будут добавлены динамически -->
+                </div>
+            </div>
+        </div>
+
+        <button class="refresh-btn" onclick="loadData()">🔄 Обновить данные</button>
+
+        <div class="last-updated">
+            Последнее обновление: <span id="lastUpdated">-</span>
+        </div>
+    </div>
+
+    <script>
+        let autoRefreshInterval;
+
+        // Функция для обновления круговой диаграммы прогресса
+        function updateProgressCircle(percent) {
+            const circle = document.getElementById('progressCircle');
+            const text = document.getElementById('progressText');
+            
+            const radius = 52;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (percent / 100) * circumference;
+            
+            circle.style.strokeDasharray = circumference;
+            circle.style.strokeDashoffset = offset;
+            text.textContent = percent + '%';
+        }
+
+        // Функция для создания категории
+        function createCategory(name, completed, total) {
+            const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+            
+            return `
+                <div class="category">
+                    <div class="category-header">
+                        <span class="category-name">${name}</span>
+                        <span class="category-progress">${completed}/${total} (${percent}%)</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${percent}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Функция для создания сервиса
+        function createService(name, description, status, port) {
+            const statusClass = `status-${status}`;
+            const statusText = {
+                'running': 'Запущен',
+                'development': 'Разработка',
+                'stopped': 'Остановлен'
+            }[status] || status;
+
+            return `
+                <div class="service">
+                    <div class="service-info">
+                        <h3>${name}</h3>
+                        <p>${description} ${port ? `(порт ${port})` : ''}</p>
+                    </div>
+                    <div class="service-status ${statusClass}">${statusText}</div>
+                </div>
+            `;
+        }
+
+        // Функция для загрузки данных
+        async function loadData() {
+            const container = document.querySelector('.container');
+            container.classList.add('loading');
+
+            try {
+                // Определяем базовый URL для API
+                const baseUrl = window.location.hostname === 'localhost' ? '' : '';
+                const response = await fetch(`${baseUrl}/api/status`);
+                const data = await response.json();
+
+                // Обновляем общий прогресс
+                document.getElementById('totalTasks').textContent = data.progress.totalTasks;
+                document.getElementById('completedTasks').textContent = data.progress.completedTasks;
+                updateProgressCircle(data.progress.progressPercent);
+
+                // Обновляем категории
+                const categoriesContainer = document.getElementById('categoriesContainer');
+                categoriesContainer.innerHTML = '';
+                
+                Object.values(data.progress.categories).forEach(category => {
+                    if (category.total > 0) {
+                        categoriesContainer.innerHTML += createCategory(
+                            category.name,
+                            category.completed,
+                            category.total
+                        );
+                    }
+                });
+
+                // Обновляем сервисы
+                const servicesContainer = document.getElementById('servicesContainer');
+                servicesContainer.innerHTML = '';
+                
+                Object.values(data.services).forEach(service => {
+                    servicesContainer.innerHTML += createService(
+                        service.name,
+                        service.description,
+                        service.status,
+                        service.port
+                    );
+                });
+
+                // Обновляем время последнего обновления
+                const lastUpdated = new Date(data.timestamp).toLocaleString('ru-RU');
+                document.getElementById('lastUpdated').textContent = lastUpdated;
+
+            } catch (error) {
+                console.error('Ошибка при загрузке данных:', error);
+                alert('Ошибка при загрузке данных. Проверьте подключение к серверу.');
+            } finally {
+                container.classList.remove('loading');
+            }
+        }
+
+        // Автообновление каждые 30 секунд
+        function startAutoRefresh() {
+            autoRefreshInterval = setInterval(loadData, 30000);
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+        }
+
+        // Загружаем данные при загрузке страницы
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            startAutoRefresh();
+        });
+
+        // Останавливаем автообновление при закрытии страницы
+        window.addEventListener('beforeunload', stopAutoRefresh);
+    </script>
+</body>
+</html>
